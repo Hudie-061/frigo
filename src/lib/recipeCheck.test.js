@@ -46,6 +46,12 @@ describe("foodsIn", () => {
     expect(ids("Parfait dans la boîte à tartines", "fr")).toEqual([]);
   });
 
+  it("tells mincing garlic from the mince", () => {
+    expect(foodsIn("Dice the onion and mince the garlic.", "en").map((f) => f.word)).toEqual(["garlic", "onion"]);
+    expect(foodsIn("Mince the garlic.", "en").map((f) => f.word)).toEqual(["garlic"]);
+    expect(foodsIn("Brown the mince with the garlic.", "en").map((f) => f.word).sort()).toEqual(["garlic", "mince"]);
+  });
+
   it("reads the longest name", () => {
     expect(ids("Add the coconut milk", "en")).toEqual([["coconut-milk"]]);
     expect(ids("Ajoutez les pommes de terre", "fr")).toEqual([["potatoes"]]);

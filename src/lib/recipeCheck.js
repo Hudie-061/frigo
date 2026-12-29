@@ -29,7 +29,7 @@ const WORDS = {
     ["bananas?", ["bananas"]], ["apples?", ["apples"]], ["pears?", ["pears"]], ["grapes?", ["grapes"]], ["oranges?", ["oranges"]], ["limes?", ["limes"]], ["lemons?|lemony", ["lemons"]],
     ["strawberr(?:y|ies)", ["strawberries"]], ["blueberr(?:y|ies)", ["blueberries"]], ["berries", ["strawberries", "blueberries"]],
     ["chicken", CHICKEN], ["chicken stock|(?:vegetable |beef |fish )?(?:stock|broth)|stock cubes?|bouillon", ["stock-cubes"]],
-    ["turkey", ["turkey-breast"]], ["minced beef|beef mince", MINCE], ["mince|minced meat", MINCE], ["beef", BEEF], ["steaks?", ["beef-steak", "salmon", "turkey-breast", "tofu", "cauliflower"]],
+    ["turkey", ["turkey-breast"]], ["minced beef|beef mince", MINCE], ["mince(?! (?:the |your )?(?:garlic|onions?|shallots?|ginger|parsley|coriander|basil|herbs))|minced meat", MINCE], ["beef", BEEF], ["steaks?", ["beef-steak", "salmon", "turkey-breast", "tofu", "cauliflower"]],
     ["pork", PORK], ["(?:pork )?chops", ["pork-chops"]], ["bacon|lardons?", ["bacon"]], ["sausages?", ["sausages"]], ["ham", ["ham"]], ["chorizo", ["chorizo"]], ["meat|meatballs?", MEAT],
     ["smoked salmon", ["smoked-salmon"]], ["salmon", ["salmon", "smoked-salmon"]], ["cod", ["cod"]], ["tuna", ["tuna"]], ["fish", FISH], ["prawns?|shrimps?", ["prawns"]], ["mussels?", ["mussels"]],
     ["cheese|cheesy", CHEESE], ["mozzarella", ["mozzarella"]], ["parmesan", ["parmesan"]], ["feta", ["feta"]], ["gouda", ["gouda"]], ["goat(?:'s)? cheese", ["goat-cheese"]], ["ricotta", ["ricotta"]], ["mascarpone", ["mascarpone"]],
