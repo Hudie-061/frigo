@@ -46,12 +46,12 @@ export function unitPrice(offer) {
   return null;
 }
 
-/** How much is needed in the offer's unit. Pieces and grams convert when a piece's weight is known. */
+/** How much is needed in the offer's unit. Pieces and grams convert when the weight of a piece (or slice) is known. */
 function neededIn(item, offer) {
   const piece = PIECE_G[item.id];
   return item.amounts.reduce((sum, a) => {
     if (a.unit === offer.unit) return sum + a.qty;
-    if (piece && a.unit === "pc" && offer.unit === "g") return sum + a.qty * piece;
+    if (piece && (a.unit === "pc" || a.unit === "slice") && offer.unit === "g") return sum + a.qty * piece;
     if (piece && a.unit === "g" && offer.unit === "pc") return sum + a.qty / piece;
     return sum;
   }, 0);

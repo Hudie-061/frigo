@@ -70,6 +70,22 @@ describe("calls to the Worker", () => {
     await failing(getMe("fakecode"), "offline");
   });
 
+  it("gives recipe writing 75 seconds", async () => {
+    vi.useFakeTimers();
+    let signal;
+    fetch.mockImplementation((_url, options) => new Promise((_, reject) => (signal = options.signal).addEventListener("abort", () => reject(signal.reason))));
+    const result = failing(callTask("fakecode", "recipes", {}), "server");
+    await vi.advanceTimersByTimeAsync(74999);
+    expect(signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await result;
+    expect(signal.aborted).toBe(true);
+
+    const other = failing(callTask("fakecode", "refresh"), "server");
+    await vi.advanceTimersByTimeAsync(15000);
+    await other;
+  });
+
   it("gives up after 15 seconds", async () => {
     vi.useFakeTimers();
     fetch.mockImplementation((_url, { signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))));

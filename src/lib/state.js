@@ -28,6 +28,7 @@ export function initialState(lang = "en") {
     extras: {},
     ticked: {},
     dismissed: {},
+    basicsAsked: false, // the "Do you have the basics?" card has been answered
   };
 }
 
@@ -47,6 +48,8 @@ const without = (object, ...keys) => {
   for (const key of keys) delete copy[key];
   return copy;
 };
+
+const withItems = (fridge, ids) => ({ ...fridge, ...Object.fromEntries(ids.map((id) => [id, fridge[id] || {}])) });
 
 const dropExtras = (extras, id) => Object.fromEntries(Object.entries(extras).filter(([, v]) => v.id !== id));
 
@@ -81,6 +84,10 @@ export function reducer(state, action) {
       return { ...state, fridge: { ...state.fridge, [action.id]: { soon: !state.fridge[action.id]?.soon } } };
     case "fridge/remove":
       return { ...state, fridge: without(state.fridge, ...action.ids) };
+    case "fridge/add": // keeps what is already there as it is
+      return { ...state, fridge: withItems(state.fridge, action.ids) };
+    case "basics/asked":
+      return { ...state, basicsAsked: true };
 
     case "plan":
       // A new plan brings back anything removed from the old list. Ticks stay: it may be bought.
@@ -105,10 +112,16 @@ export function reducer(state, action) {
     case "list/bought": // ticked items move into the fridge
       return {
         ...state,
-        fridge: { ...state.fridge, ...Object.fromEntries(action.ids.map((id) => [id, state.fridge[id] || {}])) },
+        fridge: withItems(state.fridge, action.ids),
         extras: action.ids.reduce(dropExtras, state.extras),
         ticked: without(state.ticked, ...action.ids),
       };
+
+    case "recipe/forget": {
+      // A deleted idea leaves the week and the list. What is ticked is bought, so it stays.
+      const extras = Object.entries(state.extras).filter(([key, line]) => key.split(":")[0] !== action.id || state.ticked[line.id]);
+      return { ...state, plan: state.plan.filter((e) => e.recipeId !== action.id), extras: Object.fromEntries(extras) };
+    }
 
     case "reset":
       return initialState(state.lang);

@@ -7,18 +7,24 @@ export function ShopChip({ shop }) {
   return <span className={`shop-chip shop-${shop}`}>{SHOP_NAMES[shop]}</span>;
 }
 
-/** Shown only while the data behind it ("prices" or "recipes") really is sample data. */
+/** Shown only while the data behind it ("prices") really is sample data. */
 export function SampleBadge({ of }) {
   const { t } = useI18n();
   const { sample } = useCatalog();
   if (!sample[of]) return null;
-  const what = t(of === "prices" ? "common.samplePrices" : "common.sampleRecipes");
+  const what = t("common.samplePrices");
   return (
     <span className="sample-badge" title={what}>
       {t("common.sample")}
       <span className="sr-only"> — {what}</span>
     </span>
   );
+}
+
+/** Marks a recipe written by AI. */
+export function AiTag() {
+  const { t } = useI18n();
+  return <span className="tag ai">{t("cook.aiTag")}</span>;
 }
 
 /** A row of single-choice pills. options: [{ value, label }] */

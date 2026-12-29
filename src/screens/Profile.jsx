@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { APPLIANCES } from "../components/art/Kitchen.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { LangSwitch } from "../components/LangSwitch.jsx";
+import { PrefsFile } from "../components/PrefsFile.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { useI18n } from "../i18n/index.jsx";
@@ -120,6 +121,8 @@ export function Profile() {
         </div>
         <p className="muted">{t("profile.shopsHint")}</p>
       </section>
+
+      <PrefsFile />
 
       <p className="muted center">{t("profile.privacy")}</p>
       <button type="button" className="btn danger" onClick={() => setConfirm(true)}>

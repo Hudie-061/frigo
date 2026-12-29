@@ -1,9 +1,10 @@
 // Everything that talks to a server lives behind these async functions. Sign-in and fresh prices come
-// from the Cloudflare Worker (proxy/worker.js); recipes are still sample data.
+// and new recipe ideas come from the Cloudflare Worker (proxy/worker.js); the rest ships with the app.
 import ingredients from "../data/ingredients.json";
-import recipeData from "../data/sample/recipes.json";
 import priceData from "../data/prices.json";
+import { recipes } from "../data/recipes/index.js";
 import { kv } from "./db.js";
+import { loadIdeas } from "./ideas.js";
 import { mergePrices } from "./prices.js";
 
 export class ApiError extends Error {
@@ -24,6 +25,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Only the dev server falls back to the local Worker: a built app without an address cannot sign in.
 const LOCAL = import.meta.env.DEV ? "http://localhost:8787" : "";
 const TIMEOUT_MS = 15000;
+const SLOW = { "/api/recipes": 75000 }; // writing recipes takes the AI a while
 
 export function proxyUrl(configured, fallback = "") {
   const url = String(configured || "").trim().replace(/\/+$/, "");
@@ -40,7 +42,7 @@ async function call(code, path, method = "GET", body) {
   if (!/^[!-~]+$/.test(sent)) throw new ApiError("bad_code");
 
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => abort.abort(), SLOW[path] ?? TIMEOUT_MS);
   let response, data;
   try {
     response = await fetch(base + path, {
@@ -85,17 +87,24 @@ export async function getPrices(code) {
 /** Runs a Worker task. */
 export const callTask = (code, task, input = {}) => call(code, `/api/${task}`, "POST", input);
 
-/** Ingredients, recipes and prices from this device only, so it works offline and never waits. */
+/**
+ * Ingredients, recipes and prices from this device only, so it works offline and never waits.
+ * `recipes` is the app's own `library` plus the AI `ideas` saved here.
+ */
 export async function getCatalog() {
   if (demoState() === "loading") await new Promise(() => {});
   await wait(150);
   if (demoState() === "error") throw new ApiError("server");
   const cached = await kv.get("catalog").catch(() => null);
+  const saved = await loadIdeas(Object.fromEntries(ingredients.map((i) => [i.id, i])));
   return {
     ingredients,
-    recipes: recipeData.recipes,
+    library: recipes,
+    ideas: saved.ideas,
+    ideasReadable: saved.readable,
+    recipes: [...recipes, ...saved.ideas],
     bundled: priceData.prices,
     prices: mergePrices(priceData.prices, cached?.prices),
-    sample: { prices: Boolean(priceData.sample), recipes: Boolean(recipeData.sample) },
+    sample: { prices: Boolean(priceData.sample) },
   };
 }

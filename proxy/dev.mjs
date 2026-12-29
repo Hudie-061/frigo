@@ -52,7 +52,7 @@ if (FAKE) {
   const block = targetsBlock(readSources());
   const targets = JSON.parse(block.slice(block.indexOf("{"), block.lastIndexOf("}") + 1));
   const now = () => Date.now() + ahead;
-  const world = fakeUpstreams({ targets, now });
+  const world = fakeUpstreams({ targets, now, recipeDelayMs: 1500 }); // long enough to see the app's loading state
   app = createWorker(undefined, { targets, now, fetch: world.fetch });
 }
 

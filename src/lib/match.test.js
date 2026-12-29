@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ingredients from "../data/ingredients.json";
-import { recipes } from "../data/sample/recipes.json";
-import { ALLERGENS, allowedRecipes, dietTags, DIETS, groupMatches, isAllowed, matchRecipe, portionsFor, recipeBlockers, scaleQty } from "./match.js";
+import { recipes } from "../data/recipes/index.js";
+import { ALLERGENS, allowedRecipes, dietTags, DIETS, groupMatches, isAllowed, matchRecipe, portionsFor, recipeBlockers, scaleQty, swapRule } from "./match.js";
 
 const byId = Object.fromEntries(ingredients.map((i) => [i.id, i]));
 const nobody = { allergies: [], diets: [], dislikes: [], appliances: [] };
@@ -97,5 +97,30 @@ describe("matching, grouping and portions", () => {
     expect(dietTags(recipe("rice", "onions"), byId)).toEqual(["vegan", "gluten-free"]);
     expect(dietTags(recipe("pasta", "eggs"), byId)).toEqual(["vegetarian"]);
     expect(dietTags(recipe("minced-beef"), byId)).toEqual(["gluten-free"]);
+  });
+});
+
+describe("food that does the same job", () => {
+  const recipe = { ingredients: [{ id: "pasta", qty: 200, unit: "g" }, { id: "minced-beef", qty: 300, unit: "g" }] };
+  const none = { allergies: [], diets: [], dislikes: [] };
+
+  it("is used only when asked for, and says so", () => {
+    expect(matchRecipe(recipe, { spaghetti: { soon: true } }).missing).toHaveLength(2);
+    const match = matchRecipe(recipe, { spaghetti: { soon: true } }, swapRule(none, byId));
+    expect(match.have).toEqual([{ id: "pasta", qty: 200, unit: "g", instead: "spaghetti" }]);
+    expect(match.missing.map((l) => l.id)).toEqual(["minced-beef"]);
+    expect(match.soonCount).toBe(1);
+  });
+
+  it("never brings in what the person's rules forbid", () => {
+    const fridge = { "minced-mix": {} };
+    expect(matchRecipe(recipe, fridge, swapRule(none, byId)).have.map((l) => l.instead)).toEqual(["minced-mix"]);
+    for (const rules of [{ diets: ["no-pork"] }, { allergies: ["eggs"] }, { dislikes: ["group:pork"] }]) {
+      expect(matchRecipe(recipe, fridge, swapRule({ ...none, ...rules }, byId)).have, JSON.stringify(rules)).toEqual([]);
+    }
+  });
+
+  it("prefers the real thing", () => {
+    expect(matchRecipe(recipe, { pasta: {}, spaghetti: {} }, swapRule(none, byId)).have).toEqual([recipe.ingredients[0]]);
   });
 });

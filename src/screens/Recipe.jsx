@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BestPrice } from "../components/BestPrice.jsx";
-import { SampleBadge } from "../components/Chips.jsx";
+import { AiTag } from "../components/Chips.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { Picture } from "../components/Picture.jsx";
 import { Sheet } from "../components/Sheet.jsx";
@@ -12,17 +12,18 @@ import { cheapestMix, SHOPS } from "../lib/basket.js";
 import { formatAmount, formatMoney } from "../lib/format.js";
 import { capitalize } from "../lib/french.js";
 import { today } from "../lib/hooks.js";
-import { dietTags, isAllowed, matchRecipe, portionsFor, scaleQty } from "../lib/match.js";
+import { dietTags, isAllowed, matchRecipe, portionsFor, scaleQty, swapRule } from "../lib/match.js";
 import { back, navigate, withQuery } from "../lib/router.js";
 import { useCatalog, useStore } from "../lib/store.jsx";
 
-function CookedSheet({ lines, onClose }) {
+/** ids: the products really in the fridge that this recipe uses, each once. */
+function CookedSheet({ ids: products, onClose }) {
   const { t, nameOf } = useI18n();
   const { dispatch } = useStore();
   const { byId } = useCatalog();
   const toast = useToast();
   // Fresh food and meat are usually finished; pantry and dairy usually are not.
-  const [used, setUsed] = useState(() => lines.filter((l) => ["fresh", "meat"].includes(byId[l.id].category)).map((l) => l.id));
+  const [used, setUsed] = useState(() => products.filter((id) => ["fresh", "meat"].includes(byId[id].category)));
 
   function finish(ids) {
     if (ids.length) dispatch({ type: "fridge/remove", ids });
@@ -34,12 +35,12 @@ function CookedSheet({ lines, onClose }) {
     <Sheet title={t("recipe.cookedTitle")} onClose={onClose}>
       <p className="muted">{t("recipe.cookedText")}</p>
       <ul className="rows">
-        {lines.map((line) => (
-          <li key={line.id}>
+        {products.map((id) => (
+          <li key={id}>
             <label className="check-row">
-              <input type="checkbox" checked={used.includes(line.id)} onChange={() => setUsed((u) => (u.includes(line.id) ? u.filter((x) => x !== line.id) : [...u, line.id]))} />
-              <span aria-hidden="true">{byId[line.id].emoji}</span>
-              <span>{nameOf(byId[line.id])}</span>
+              <input type="checkbox" checked={used.includes(id)} onChange={() => setUsed((u) => (u.includes(id) ? u.filter((x) => x !== id) : [...u, id]))} />
+              <span aria-hidden="true">{byId[id].emoji}</span>
+              <span>{nameOf(byId[id])}</span>
             </label>
           </li>
         ))}
@@ -56,12 +57,13 @@ function CookedSheet({ lines, onClose }) {
 
 export function Recipe({ recipeId, route }) {
   const { t, lang, nameOf } = useI18n();
-  const { state, dispatch } = useStore();
+  const { state, dispatch, removeIdea } = useStore();
   const { recipesById, byId, prices } = useCatalog();
   const toast = useToast();
   const recipe = recipesById[recipeId];
   const [portions, setPortions] = useState(() => Math.min(20, Number(route.query.p) || portionsFor(state.profile)));
   const [cooked, setCooked] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const blocked = recipe && !isAllowed(recipe, state.profile, byId);
   if (!recipe || blocked) {
@@ -76,7 +78,7 @@ export function Recipe({ recipeId, route }) {
     );
   }
 
-  const match = matchRecipe(recipe, state.fridge);
+  const match = matchRecipe(recipe, state.fridge, swapRule(state.profile, byId));
   const scaled = (line) => ({ ...line, qty: scaleQty(line.qty, line.unit, recipe.servings, portions) });
   const have = match.have.map(scaled);
   const missing = match.missing.map(scaled);
@@ -84,6 +86,15 @@ export function Recipe({ recipeId, route }) {
   const shops = state.profile.shops.length ? state.profile.shops : SHOPS;
   const cost = cheapestMix(items, prices, shops, today());
   const tags = dietTags(recipe, byId);
+  const products = [...new Set(have.map((l) => l.instead ?? l.id))];
+  const inSentence = (id) => (lang === "fr" ? byId[id].fr : byId[id].en.toLowerCase());
+
+  function deleteIdea() {
+    // Leave first: the page of a deleted recipe has nothing to show.
+    navigate("/cook", { replace: true });
+    removeIdea(recipe.id);
+    toast(t("recipe.deleted"));
+  }
 
   function addMissing() {
     dispatch({ type: "list/add", source: recipe.id, lines: missing });
@@ -104,6 +115,7 @@ export function Recipe({ recipeId, route }) {
               {capitalize(ingredient.fr)}
             </span>
           )}
+          {line.instead && <span className="swap-note">{t("recipe.useInstead", { name: inSentence(line.instead) })}</span>}
           {priced && <BestPrice item={{ id: line.id, amounts: [{ unit: line.unit, qty: line.qty }] }} />}
         </span>
         <span className="row-amount">{formatAmount(line.qty, line.unit, lang, t)}</span>
@@ -126,13 +138,15 @@ export function Recipe({ recipeId, route }) {
           <Icon name="clock" size={16} /> {t("cook.minutes", { n: recipe.minutes })}
         </span>
         <span>{t("cook.ingredients", { have: match.haveCount, total: match.total })}</span>
-        <SampleBadge of="recipes" />
+        {recipe.ai && <AiTag />}
         {tags.map((tag) => (
           <span key={tag} className="tag">
             {t(`tag.${tag}`)}
           </span>
         ))}
       </p>
+
+      {recipe.ai && <p className="muted">{t("recipe.aiNote")}</p>}
 
       <div className="portions">
         <strong>{t("recipe.portions")}</strong>
@@ -198,8 +212,8 @@ export function Recipe({ recipeId, route }) {
       <section className="group">
         <h2>{t("recipe.steps")}</h2>
         <ol className="steps">
-          {recipe.steps[lang].map((step) => (
-            <li key={step}>{step}</li>
+          {recipe.steps[lang].map((step, i) => (
+            <li key={i}>{step}</li>
           ))}
         </ol>
       </section>
@@ -208,7 +222,24 @@ export function Recipe({ recipeId, route }) {
         {t("recipe.cooked")}
       </button>
 
-      {cooked && <CookedSheet lines={have} onClose={() => setCooked(false)} />}
+      {recipe.ai && (
+        <button type="button" className="btn ghost" onClick={() => setDeleting(true)}>
+          <Icon name="trash" size={18} /> {t("recipe.deleteIdea")}
+        </button>
+      )}
+
+      {cooked && <CookedSheet ids={products} onClose={() => setCooked(false)} />}
+      {deleting && (
+        <Sheet title={t("recipe.deleteTitle")} onClose={() => setDeleting(false)}>
+          <p>{t("recipe.deleteText")}</p>
+          <button type="button" className="btn danger solid" onClick={deleteIdea}>
+            {t("recipe.deleteConfirm")}
+          </button>
+          <button type="button" className="btn outline" onClick={() => setDeleting(false)}>
+            {t("common.cancel")}
+          </button>
+        </Sheet>
+      )}
     </main>
   );
 }

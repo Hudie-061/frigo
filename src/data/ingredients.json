@@ -1,7 +1,7 @@
 [
   {"id":"eggs","en":"Eggs","fr":"œufs","frArticle":"les","nl":"eieren","category":"fridge","aisle":"dairy","allergens":["eggs"],"emoji":"🥚","unit":"pc","usuallyAtLidl":true,"source":"egg","groups":[]},
   {"id":"milk","en":"Milk","fr":"lait","frArticle":"le","nl":"melk","category":"fridge","aisle":"dairy","allergens":["milk"],"emoji":"🥛","unit":"ml","usuallyAtLidl":true,"source":"dairy","groups":[]},
-  {"id":"bread","en":"Bread","fr":"pain","frArticle":"le","nl":"brood","category":"pantry","aisle":"bakery","allergens":["gluten"],"emoji":"🍞","unit":"pc","usuallyAtLidl":true,"source":"plant","groups":[]},
+  {"id":"bread","en":"Bread","fr":"pain","frArticle":"le","nl":"brood","category":"pantry","aisle":"bakery","allergens":["gluten"],"emoji":"🍞","unit":"slice","usuallyAtLidl":true,"source":"plant","groups":[]},
   {"id":"bananas","en":"Bananas","fr":"bananes","frArticle":"les","nl":"bananen","category":"fresh","aisle":"produce","allergens":[],"emoji":"🍌","unit":"pc","usuallyAtLidl":true,"source":"plant","groups":[]},
   {"id":"chicken-breast","en":"Chicken breast","fr":"filets de poulet","frArticle":"les","nl":"kipfilet","category":"meat","aisle":"meat","allergens":[],"emoji":"🍗","unit":"g","usuallyAtLidl":true,"source":"meat","groups":["chicken"]},
   {"id":"apples","en":"Apples","fr":"pommes","frArticle":"les","nl":"appels","category":"fresh","aisle":"produce","allergens":[],"emoji":"🍎","unit":"pc","usuallyAtLidl":true,"source":"plant","groups":[]},

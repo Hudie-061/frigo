@@ -92,7 +92,7 @@ export function useShopping() {
     const entries = plan.map((entry, index) => ({ ...entry, index }));
     const safe = entries.filter((e) => recipesById[e.recipeId] && isAllowed(recipesById[e.recipeId], profile, byId));
     const planned = new Set(safe.map((e) => e.recipeId));
-    const items = mergeList(planNeeds(safe, recipesById, fridge, profile), extras, dismissed, fridge, planned);
+    const items = mergeList(planNeeds(safe, recipesById, fridge, profile, byId), extras, dismissed, fridge, planned);
     return {
       meals: safe,
       hiddenMeals: plan.length - safe.length,

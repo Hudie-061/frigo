@@ -1,5 +1,6 @@
 import { Icon } from "../../components/Icon.jsx";
 import { LangSwitch } from "../../components/LangSwitch.jsx";
+import { PrefsFile } from "../../components/PrefsFile.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 import { back, navigate } from "../../lib/router.js";
 import { useStore } from "../../lib/store.jsx";
@@ -61,6 +62,8 @@ export function Onboarding({ stepId, edit = false, onSave }) {
       <div className="step-body" key={id}>
         <h1>{t(`onb.${id}.title`)}</h1>
         <Body profile={profile} update={update} />
+        {/* A setting the file got wrong has to be looked at: then the questions go on, already filled in. */}
+        {index === 0 && !edit && <PrefsFile onLoaded={(problems) => !problems.length && navigate("/building")} />}
       </div>
       <footer className="step-foot">
         {!ok && (

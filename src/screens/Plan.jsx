@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { SampleBadge } from "../components/Chips.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { Logo } from "../components/Logo.jsx";
 import { Picture } from "../components/Picture.jsx";
@@ -114,9 +113,7 @@ export function Plan() {
       <header className="hero">
         <Logo />
         <h1>{t("plan.title")}</h1>
-        <span className="muted">
-          {t("plan.meals", { count: meals.length })} <SampleBadge of="recipes" />
-        </span>
+        <span className="muted">{t("plan.meals", { count: meals.length })}</span>
         <CostCard />
       </header>
 

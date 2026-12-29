@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { SampleBadge } from "../components/Chips.jsx";
+import { useRef, useState } from "react";
 import { CategoryFilter, FoodPicker } from "../components/FoodPicker.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { Logo } from "../components/Logo.jsx";
@@ -11,10 +10,62 @@ import { useI18n } from "../i18n/index.jsx";
 import { formatMoney } from "../lib/format.js";
 import { capitalize } from "../lib/french.js";
 import { useShopping } from "../lib/hooks.js";
-import { allergenHits } from "../lib/match.js";
+import { allergenHits, swapRule } from "../lib/match.js";
 import { navigate } from "../lib/router.js";
 import { matchesSearch } from "../lib/search.js";
 import { useCatalog, useStore } from "../lib/store.jsx";
+
+// Recipes list these honestly, so someone who never marks them would see them as missing everywhere.
+const BASICS = ["salt", "black-pepper", "olive-oil", "vinegar", "sugar", "flour"];
+
+function Basics({ onDone }) {
+  const { t, nameOf } = useI18n();
+  const { state, dispatch } = useStore();
+  const { byId } = useCatalog();
+  const [tapped, setTapped] = useState([]);
+  const canUse = swapRule(state.profile, byId);
+  // Tapped chips stay, so nothing moves under the finger.
+  const chips = BASICS.filter((id) => byId[id] && canUse(id) && (!state.fridge[id] || tapped.includes(id)));
+
+  if (state.basicsAsked || !Object.keys(state.fridge).length || !chips.length) return null;
+
+  function answer(ids) {
+    if (ids.length) dispatch({ type: "fridge/add", ids });
+    dispatch({ type: "basics/asked" });
+    onDone();
+  }
+
+  return (
+    <section className="basics" aria-labelledby="basics-title">
+      <h3 id="basics-title">{t("fridge.basicsTitle")}</h3>
+      <p className="muted">{t("fridge.basicsText")}</p>
+      <div className="basics-chips">
+        {chips.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className="choice-chip"
+            aria-pressed={Boolean(state.fridge[id])}
+            onClick={() => {
+              setTapped((list) => [...list, id]);
+              dispatch({ type: "fridge/toggle", id });
+            }}
+          >
+            <span aria-hidden="true">{byId[id].emoji}</span> {nameOf(byId[id])}
+          </button>
+        ))}
+      </div>
+      <div className="basics-actions">
+        <button type="button" className="btn small outline" onClick={() => answer(chips)}>
+          {t("fridge.basicsAll")}
+        </button>
+        <button type="button" className="btn small ghost" onClick={() => answer([])}>
+          {t("fridge.basicsLater")}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 function greetingKey(hour) {
   if (hour < 12) return "fridge.morning";
@@ -47,7 +98,6 @@ function Summary() {
       <a className="summary-card" href="#/plan">
         <strong>{t("fridge.planCard")}</strong>
         <span className="muted">{meals.length ? t(planKey, values) : t("fridge.planEmpty")}</span>
-        {meals.length > 0 && <SampleBadge of="recipes" />}
         <span className={`bar ${cost.total > budget ? "red" : "green"}`}>
           <span style={{ width: `${meals.length ? Math.min(100, (cost.total / budget) * 100) : 0}%` }} />
         </span>
@@ -95,6 +145,7 @@ export function Fridge() {
   const [category, setCategory] = useState("all");
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const heading = useRef(null);
 
   // Catalog order keeps the grid stable; "use soon" goes first.
   const owned = ingredients.filter((i) => state.fridge[i.id]).sort((a, b) => Boolean(state.fridge[b.id].soon) - Boolean(state.fridge[a.id].soon));
@@ -111,13 +162,17 @@ export function Fridge() {
       <section className="panel">
         <div className="section-head">
           <div>
-            <h2>{t("fridge.title")}</h2>
+            <h2 ref={heading} tabIndex={-1}>
+              {t("fridge.title")}
+            </h2>
             <span className="muted">{t("fridge.count", { count: owned.length })}</span>
           </div>
           <button type="button" className="btn small outline" onClick={() => setAdding(true)}>
             <Icon name="plus" size={18} /> {t("fridge.add")}
           </button>
         </div>
+
+        <Basics onDone={() => heading.current?.focus()} />
 
         {owned.length === 0 ? (
           <EmptyState emoji="🧊" title={t("fridge.emptyTitle")} text={t("fridge.emptyText")}>

@@ -77,17 +77,42 @@ export function allergenHits(ingredient, profile) {
   return ingredient ? ingredient.allergens.filter((a) => profile.allergies?.includes(a)) : [];
 }
 
-export function matchRecipe(recipe, fridge) {
+// Food that does the same job in the same amount, so nobody is sent out for pasta with spaghetti at home.
+// Nothing here needs a longer or hotter cooking than what it replaces.
+const SAME_JOB = [
+  ["pasta", "spaghetti"], ["olive-oil", "sunflower-oil"], ["onions", "shallots"], ["lemons", "limes"],
+  ["cream", "creme-fraiche"], ["minced-beef", "minced-mix"], ["tomatoes", "cherry-tomatoes"],
+  ["grated-cheese", "gouda"], ["kidney-beans", "white-beans"],
+];
+
+/** May this product stand in for another? Only when the person's own rules allow it. */
+export const swapRule = (profile, byId) => (id) => isAllowed({ ingredients: [{ id }] }, profile, byId);
+
+function standIn(id, fridge, canSwap) {
+  const pair = SAME_JOB.find((p) => p.includes(id));
+  const other = pair?.[pair[0] === id ? 1 : 0];
+  return other && fridge[other] && canSwap(other) ? other : null;
+}
+
+/**
+ * What is in the fridge and what is missing. Without `canSwap` (see swapRule) nothing stands in for
+ * anything. A "have" line that relies on another product carries it as `instead`.
+ */
+export function matchRecipe(recipe, fridge, canSwap = null) {
   const have = [];
   const missing = [];
-  for (const line of recipe.ingredients) (fridge[line.id] ? have : missing).push(line);
+  for (const line of recipe.ingredients) {
+    const instead = !fridge[line.id] && canSwap ? standIn(line.id, fridge, canSwap) : null;
+    if (instead) have.push({ ...line, instead });
+    else (fridge[line.id] ? have : missing).push(line);
+  }
   return {
     recipe,
     have,
     missing,
     haveCount: have.length,
     total: recipe.ingredients.length,
-    soonCount: have.filter((l) => fridge[l.id]?.soon).length,
+    soonCount: have.filter((l) => fridge[l.instead ?? l.id]?.soon).length,
   };
 }
 

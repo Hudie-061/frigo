@@ -39,7 +39,7 @@ describe("catalogue ingredients", () => {
       expect(["le", "la", "l'", "les"], i.id).toContain(i.frArticle);
       expect(["fresh", "meat", "fridge", "pantry"], i.id).toContain(i.category);
       expect(Object.keys(en.aisle), i.id).toContain(i.aisle);
-      expect(["g", "ml", "pc", "clove", "tbsp", "tsp"], i.id).toContain(i.unit);
+      expect(["g", "ml", "pc", "clove", "slice", "tbsp", "tsp"], i.id).toContain(i.unit);
       expect(["plant", "dairy", "egg", "honey", "meat", "pork", "fish", "shellfish"], i.id).toContain(i.source);
       for (const a of i.allergens) expect(ALLERGENS, i.id).toContain(a);
       for (const g of i.groups) expect(Object.keys(en.group), i.id).toContain(g);

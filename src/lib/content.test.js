@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import ingredients from "../data/ingredients.json";
 import priceData from "../data/prices.json";
-import { recipes } from "../data/sample/recipes.json";
+import { recipes } from "../data/recipes/index.js";
 import en from "../i18n/en.js";
 import fr from "../i18n/fr.js";
 import { translate } from "../i18n/translate.js";

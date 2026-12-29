@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import ingredients from "../data/ingredients.json";
-import { recipes } from "../data/sample/recipes.json";
+import { recipes } from "../data/recipes/index.js";
 import { buildPlan, mergeList, planNeeds, portionsForEntry, swapMeal, upcomingDays } from "./plan.js";
 
 const byId = Object.fromEntries(ingredients.map((i) => [i.id, i]));
@@ -47,7 +47,7 @@ describe("week plan", () => {
     const needs = planNeeds(one, recipesById, { eggs: {}, onions: {} }, { adults: 4, kids: 0 });
     expect(needs.eggs).toBeUndefined();
     expect(needs.peppers).toEqual({ pc: 2 });
-    expect(needs.butter).toEqual({ g: 20 });
+    expect(needs.butter).toEqual({ g: 40 });
   });
 
   it("does not double an ingredient added from a planned recipe", () => {

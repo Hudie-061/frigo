@@ -1,5 +1,5 @@
 // Pure week planning and shopping-list building.
-import { allowedRecipes, matchRecipe, portionsFor, scaleQty } from "./match.js";
+import { allowedRecipes, matchRecipe, portionsFor, scaleQty, swapRule } from "./match.js";
 
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -24,8 +24,8 @@ export function slotsFor(meals) {
   return slots;
 }
 
-function score(recipe, profile, fridge, used) {
-  const match = matchRecipe(recipe, fridge);
+function score(recipe, profile, fridge, used, canSwap) {
+  const match = matchRecipe(recipe, fridge, canSwap);
   const mood = recipe.moods.filter((m) => profile.moods.includes(m)).length;
   return mood * 3 + match.soonCount * 4 + match.haveCount - match.missing.length - (used[recipe.id] || 0) * 20;
 }
@@ -33,9 +33,10 @@ function score(recipe, profile, fridge, used) {
 /** Candidates for a slot, best first. Already allergy/diet/dislike/appliance filtered. */
 export function candidates(recipes, byId, profile, fridge, slot, used = {}) {
   const allowed = allowedRecipes(recipes, profile, byId);
+  const canSwap = swapRule(profile, byId);
   const fitting = allowed.filter((r) => r.meals.some((m) => m === slot || (slot === "lunch" && m === "lunchbox")));
   return fitting
-    .map((r) => [r, score(r, profile, fridge, used)])
+    .map((r) => [r, score(r, profile, fridge, used, canSwap)])
     .sort((a, b) => b[1] - a[1] || a[0].id.localeCompare(b[0].id))
     .map(([r]) => r);
 }
@@ -94,13 +95,14 @@ export function portionsForEntry(plan, index, profile) {
 }
 
 /** Total amounts to buy for the planned meals: { [ingredientId]: { [unit]: qty } }. */
-export function planNeeds(plan, recipesById, fridge, profile) {
+export function planNeeds(plan, recipesById, fridge, profile, byId) {
   const needs = {};
+  const canSwap = byId ? swapRule(profile, byId) : null;
   plan.forEach((entry, index) => {
     const recipe = recipesById[entry.recipeId];
     if (!recipe || entry.leftover) return;
     const portions = portionsForEntry(plan, index, profile);
-    for (const line of matchRecipe(recipe, fridge).missing) {
+    for (const line of matchRecipe(recipe, fridge, canSwap).missing) {
       const units = (needs[line.id] ||= {});
       units[line.unit] = (units[line.unit] || 0) + scaleQty(line.qty, line.unit, recipe.servings, portions);
     }
@@ -128,7 +130,7 @@ export function mergeList(needs, extras, dismissed, fridge, plannedRecipes = new
       for (const [unit, qty] of Object.entries(planned[id] || {})) units[unit] = Math.max(units[unit] || 0, qty);
       for (const [unit, qty] of Object.entries(other[id] || {})) units[unit] = (units[unit] || 0) + qty;
       // Nobody buys half a courgette: countable things are rounded up.
-      const whole = (unit, qty) => (unit === "pc" || unit === "clove" ? Math.ceil(qty) : qty);
+      const whole = (unit, qty) => (["pc", "clove", "slice"].includes(unit) ? Math.ceil(qty) : qty);
       return { id, amounts: Object.entries(units).map(([unit, qty]) => ({ unit, qty: whole(unit, qty) })) };
     });
 }

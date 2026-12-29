@@ -78,10 +78,10 @@ describe("asking the server", () => {
     expect((await getCatalog()).prices.eggs.colruyt.price).toBe(2.5);
   });
 
-  it("starts from the bundled prices and marks only the recipes as sample", async () => {
+  it("starts from the bundled prices, with nothing marked as sample", async () => {
     const data = await getCatalog();
     expect(data.prices.eggs.colruyt.name).toBe("Bundled");
-    expect(data.sample).toEqual({ prices: false, recipes: true });
+    expect(data.sample).toEqual({ prices: false });
     expect(fetch).not.toHaveBeenCalled();
     kv.get.mockRejectedValue(new Error("no storage"));
     expect((await getCatalog()).prices.eggs.colruyt.price).toBe(2);
