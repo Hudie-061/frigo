@@ -1,0 +1,20 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+# Holds only the server's public address, needed by the published build
+!.env.production
+.dev.vars
+*.log
+
+secrets/
+catalog/lidl/pages/
+catalog/data/
+
+# Working material that stays on this computer
+CLAUDE.md
+.claude/
+design/
+probe/
+catalog/lidl/*.keywords.txt
